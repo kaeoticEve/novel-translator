@@ -1,0 +1,334 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>Novel Translator - Host Dashboard</title>
+    <style>
+        :root {
+            --primary: #0066cc;
+            --bg: #f5f5f7;
+            --card-bg: #ffffff;
+            --text: #1d1d1f;
+            --text-secondary: #86868b;
+            --danger: #ff3b30;
+            --success: #34c759;
+            --border: #d2d2d7;
+        }
+        body {
+            font-family: -apple-system, BlinkMacSystemFont, 'Segoe UI', Roboto, Oxygen, Ubuntu, Cantarell, sans-serif;
+            background-color: var(--bg);
+            color: var(--text);
+            margin: 0;
+            padding: 40px 20px;
+            display: flex;
+            justify-content: center;
+            min-height: 100vh;
+            box-sizing: border-box;
+        }
+        .main-wrapper {
+            display: flex;
+            gap: 30px;
+            max-width: 900px;
+            width: 100%;
+            align-items: flex-start;
+            flex-wrap: wrap;
+        }
+        .card {
+            background: var(--card-bg);
+            padding: 40px;
+            border-radius: 20px;
+            box-shadow: 0 10px 40px rgba(0,0,0,0.08);
+            text-align: center;
+            flex: 1;
+            min-width: 300px;
+            transition: transform 0.2s ease;
+        }
+        .card:hover {
+            transform: translateY(-2px);
+        }
+        h1 { margin: 0 0 20px; font-weight: 600; font-size: 24px; }
+        h2 { margin: 0 0 15px; font-weight: 600; font-size: 18px; color: var(--text); }
+        
+        /* QR Section */
+        .qr-code {
+            width: 250px;
+            height: 250px;
+            margin: 20px auto;
+            border: 1px solid #eee;
+            border-radius: 12px;
+            overflow: hidden;
+            background: #f9f9f9;
+            display: flex;
+            align-items: center;
+            justify-content: center;
+        }
+        .qr-code img { width: 100%; height: 100%; object-fit: cover; }
+        .ip-selector { margin: 25px 0; text-align: left; }
+        .ip-selector label { display: block; margin-bottom: 8px; font-weight: 500; font-size: 13px; color: var(--text-secondary); }
+        select {
+            width: 100%;
+            padding: 10px 12px;
+            border: 1px solid var(--border);
+            border-radius: 8px;
+            font-size: 14px;
+            outline: none;
+            background: white;
+        }
+        select:focus { border-color: var(--primary); box-shadow: 0 0 0 3px rgba(0,102,204,0.1); }
+        
+        /* Config Section */
+        .config-status {
+            padding: 12px;
+            border-radius: 8px;
+            background: #f0f0f0;
+            color: var(--text-secondary);
+            font-size: 14px;
+            margin-bottom: 20px;
+            display: flex;
+            align-items: center;
+            justify-content: center;
+            gap: 8px;
+        }
+        .config-status.configured { background: rgba(52, 199, 89, 0.1); color: var(--success); }
+        .config-status.missing { background: rgba(255, 59, 48, 0.1); color: var(--danger); }
+        
+        .setup-guide {
+            text-align: left;
+            font-size: 14px;
+            line-height: 1.5;
+            color: var(--text);
+            margin-top: 20px;
+            border-top: 1px solid #eee;
+            padding-top: 20px;
+            display: none; /* Hidden by default */
+        }
+        .setup-guide.visible { display: block; }
+        
+        .step { margin-bottom: 15px; }
+        .step-num { 
+            display: inline-block; width: 20px; height: 20px; 
+            background: var(--text); color: white; border-radius: 50%; 
+            text-align: center; line-height: 20px; font-size: 12px; margin-right: 8px;
+        }
+        
+        input[type="text"] {
+            width: 100%;
+            padding: 12px;
+            border: 1px solid var(--border);
+            border-radius: 8px;
+            font-size: 14px;
+            box-sizing: border-box;
+            margin: 10px 0;
+            font-family: monospace;
+        }
+        
+        button {
+            background: var(--primary);
+            color: white;
+            border: none;
+            padding: 12px 24px;
+            border-radius: 8px;
+            font-size: 14px;
+            font-weight: 500;
+            cursor: pointer;
+            width: 100%;
+            transition: background 0.2s;
+        }
+        button:hover { background: #0055aa; }
+        button:disabled { opacity: 0.7; cursor: not-allowed; }
+        
+        .loading-spinner {
+            border: 2px solid #f3f3f3;
+            border-top: 2px solid var(--primary);
+            border-radius: 50%;
+            width: 20px;
+            height: 20px;
+            animation: spin 1s linear infinite;
+        }
+        @keyframes spin { 0% { transform: rotate(0deg); } 100% { transform: rotate(360deg); } }
+
+        .link-text { font-size: 12px; color: var(--text-secondary); word-break: break-all; margin-top: 15px; }
+    </style>
+</head>
+<body>
+    <div class="main-wrapper">
+        <!-- Card 1: Mobile Connect -->
+        <div class="card">
+            <h1>📱 Mobile Connect</h1>
+            <div class="ip-selector">
+                <label>Select Network Interface</label>
+                <select id="ip-select">
+                    {% for ip, description in all_ips %}
+                    <option value="{{ ip }}" {% if ip == default_ip %}selected{% endif %}>
+                        {{ ip }} - {{ description }}
+                    </option>
+                    {% endfor %}
+                </select>
+            </div>
+            
+            <div class="qr-code" id="qr-container">
+                <div class="loading-spinner"></div>
+            </div>
+            
+            <p style="font-size: 13px; color: #86868b; margin-top: 20px;">
+                Scan with your phone to start reading. <br>Ensure both devices are on the same Wi-Fi.
+            </p>
+            <div id="mobile-link" class="link-text"></div>
+        </div>
+
+        <!-- Card 2: Configuration -->
+        <div class="card">
+            <h1>⚙️ Pixiv Configuration</h1>
+            <div id="config-status" class="config-status">
+                <div class="loading-spinner" style="width: 14px; height: 14px; border-width: 1px;"></div>
+                Checking status...
+            </div>
+            
+            <div id="setup-form">
+                <p style="font-size: 14px; color: #666; margin-bottom: 20px;">
+                    To translate R-18 novels or avoid rate limits, you must provide your Pixiv session cookie.
+                </p>
+                
+                <button id="toggle-guide-btn" style="background: #e5e5ea; color: #1d1d1f; margin-bottom: 15px;">
+                    Show Setup Guide
+                </button>
+                
+                <div id="setup-guide" class="setup-guide">
+                    <div class="step">
+                        <span class="step-num">1</span> Log in to <b>pixiv.net</b> in your browser.
+                    </div>
+                    <div class="step">
+                        <span class="step-num">2</span> Press <b>F12</b> to open Developer Tools.
+                    </div>
+                    <div class="step">
+                        <span class="step-num">3</span> Go to <b>Application</b> tab (top menu).
+                    </div>
+                    <div class="step">
+                        <span class="step-num">4</span> Expand <b>Cookies</b> → https://pixiv.net.
+                    </div>
+                    <div class="step">
+                        <span class="step-num">5</span> Find <b>PHPSESSID</b> and copy its value.
+                    </div>
+                </div>
+
+                <div style="text-align: left; margin-top: 20px;">
+                    <label style="font-size: 12px; font-weight: 600; color: #86868b;">PHPSESSID VALUE</label>
+                    <input type="text" id="phpsessid-input" placeholder="Paste your PHPSESSID here..." autocomplete="off">
+                </div>
+                
+                <button id="save-btn" onclick="saveConfig()">Save Configuration</button>
+            </div>
+        </div>
+    </div>
+
+    <script>
+        const token = "{{ token }}";
+        const port = "{{ port }}";
+        
+        // --- QR Code Logic ---
+        async function updateQRCode(ip) {
+            const qrContainer = document.getElementById('qr-container');
+            const mobileLink = document.getElementById('mobile-link');
+            
+            qrContainer.innerHTML = '<div class="loading-spinner"></div>';
+            
+            try {
+                const response = await fetch(`/api/qr?ip=${encodeURIComponent(ip)}&token=${encodeURIComponent(token)}`);
+                const data = await response.json();
+                
+                if (response.ok) {
+                    qrContainer.innerHTML = `<img src="${data.qr_code}" alt="Scan QR Code">`;
+                    mobileLink.textContent = data.mobile_url;
+                } else {
+                    throw new Error(data.error);
+                }
+            } catch (error) {
+                qrContainer.innerHTML = `<p style="color:red; font-size:12px;">Error: ${error.message}</p>`;
+            }
+        }
+        
+        document.getElementById('ip-select').addEventListener('change', (e) => updateQRCode(e.target.value));
+        
+        // --- Config Logic ---
+        async function checkConfig() {
+            try {
+                const response = await fetch('/api/config/pixiv');
+                const data = await response.json();
+                updateConfigStatus(data.configured);
+            } catch (e) {
+                console.error("Config check failed", e);
+            }
+        }
+
+        function updateConfigStatus(isConfigured) {
+            const statusEl = document.getElementById('config-status');
+            const guide = document.getElementById('setup-guide');
+            const guideBtn = document.getElementById('toggle-guide-btn');
+            
+            if (isConfigured) {
+                statusEl.className = 'config-status configured';
+                statusEl.innerHTML = '✅ Pixiv Cookie Configured';
+                guide.classList.remove('visible');
+                guideBtn.textContent = 'Show Setup Guide (Configured)';
+            } else {
+                statusEl.className = 'config-status missing';
+                statusEl.innerHTML = '⚠️ Configuration Missing';
+                guide.classList.add('visible'); // Auto show guide if missing
+                guideBtn.textContent = 'Hide Setup Guide';
+            }
+        }
+
+        async function saveConfig() {
+            const input = document.getElementById('phpsessid-input');
+            const btn = document.getElementById('save-btn');
+            const val = input.value.trim();
+            
+            if (!val) {
+                alert("Please enter a PHPSESSID value");
+                return;
+            }
+            
+            btn.disabled = true;
+            btn.textContent = "Saving...";
+            
+            try {
+                const response = await fetch('/api/config/pixiv', {
+                    method: 'POST',
+                    headers: {'Content-Type': 'application/json'},
+                    body: JSON.stringify({ phpsessid: val })
+                });
+                
+                if (response.ok) {
+                    updateConfigStatus(true);
+                    input.value = ""; // Clear for security
+                    alert("Configuration saved successfully!");
+                } else {
+                    const err = await response.json();
+                    alert("Error saving: " + err.error);
+                }
+            } catch (e) {
+                alert("Network error: " + e.message);
+            } finally {
+                btn.disabled = false;
+                btn.textContent = "Save Configuration";
+            }
+        }
+
+        // Toggle guide visibility
+        document.getElementById('toggle-guide-btn').addEventListener('click', () => {
+            const guide = document.getElementById('setup-guide');
+            const btn = document.getElementById('toggle-guide-btn');
+            guide.classList.toggle('visible');
+            btn.textContent = guide.classList.contains('visible') ? 'Hide Setup Guide' : 'Show Setup Guide';
+        });
+
+        // Initialize
+        document.addEventListener('DOMContentLoaded', () => {
+            const defaultSelect = document.getElementById('ip-select');
+            updateQRCode(defaultSelect.value);
+            checkConfig();
+        });
+    </script>
+</body>
+</html>

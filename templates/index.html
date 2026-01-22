@@ -1,0 +1,59 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0, maximum-scale=1.0, user-scalable=no">
+    <title>Novel Translator</title>
+    <link rel="stylesheet" href="/static/style.css">
+    <script src="https://cdnjs.cloudflare.com/ajax/libs/socket.io/4.7.4/socket.io.min.js"></script>
+</head>
+<body>
+    <div id="app">
+        <header>
+            <h1>Translator</h1>
+            <div class="status-indicator" id="connection-status"></div>
+        </header>
+
+        <main id="task-list">
+            <!-- Tasks will be injected here -->
+            <div class="empty-state">Loading tasks...</div>
+        </main>
+
+        <button id="fab-add" class="fab">+</button>
+    </div>
+
+    <!-- Add Task Modal -->
+    <div id="modal-add" class="modal">
+        <div class="modal-content">
+            <h2>New Translation</h2>
+            <input type="text" id="input-url" placeholder="Paste Pixiv Novel URL" autocomplete="off">
+            <div class="modal-actions">
+                <button id="btn-cancel" class="btn-secondary">Cancel</button>
+                <button id="btn-submit" class="btn-primary">Start</button>
+            </div>
+        </div>
+    </div>
+
+    <!-- Task Detail View (Overlay) -->
+    <div id="detail-view" class="view-overlay">
+        <header class="detail-header" style="gap: 10px;">
+            <button id="btn-back" class="btn-icon" style="padding: 0 5px;">←</button>
+            <div id="btn-refresh-area" style="flex:1; overflow:hidden; cursor:pointer; user-select:none; display:flex; flex-direction:column; justify-content:center;">
+                <div style="display:flex; align-items:center; gap:6px;">
+                    <h2 id="detail-title" style="margin:0; font-size:18px; white-space:nowrap; overflow:hidden; text-overflow:ellipsis; max-width: calc(100% - 20px);">Novel Title</h2>
+                    <span id="refresh-icon" style="font-size:14px; color:var(--accent);">↻</span>
+                </div>
+                <div id="detail-status-bar" style="font-size:12px; color:#007aff; margin-top:2px;">Ready - Tap to refresh</div>
+            </div>
+        </header>
+        <div class="content-scroll" id="detail-content">
+            <!-- Paragraphs go here -->
+        </div>
+    </div>
+
+    <script>
+        const AUTH_TOKEN = "{{ token }}";
+    </script>
+    <script src="/static/app.js"></script>
+</body>
+</html>
